@@ -2034,6 +2034,16 @@
    "open_args": [
     "city"
    ],
+   "examples": [
+    {
+     "name": "Hersfeld-Rotenburg, Neuenstein",
+     "args": {
+      "customer": "azv-hef-rof",
+      "city": "Neuenstein",
+      "street": "Neuenstein"
+     }
+    }
+   ],
    "doc": "Source for AWIDO waste collection."
   },
   {
