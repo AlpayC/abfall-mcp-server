@@ -2034,6 +2034,24 @@
    "open_args": [
     "city"
    ],
+   "examples": [
+    {
+     "name": "Hersfeld-Rotenburg, Neuenstein",
+     "args": {
+      "customer": "azv-hef-rof",
+      "city": "Neuenstein",
+      "street": "Neuenstein"
+     }
+    },
+    {
+     "name": "Hersfeld-Rotenburg, Bad Hersfeld, Bezirk 4a",
+     "args": {
+      "customer": "azv-hef-rof",
+      "city": "Bad Hersfeld",
+      "street": "Bezirk 4a"
+     }
+    }
+   ],
    "doc": "Source for AWIDO waste collection."
   },
   {
@@ -2508,7 +2526,7 @@
    "source": "awb_mainz_bingen_de",
    "title": "Abfallwirtschaftsbetrieb LK Mainz-Bingen (Deprecated)",
    "country": "de",
-   "url": "https://lk.kaw-mainz-bingen.de/de/Abfallentsorgung/Abfallkalender",
+   "url": "https://kaw-mainz-bingen.de/lk/abfuhrtermine",
    "arg_specs": [
     {
      "name": "bezirk",
@@ -2546,7 +2564,7 @@
      }
     }
    ],
-   "doc": "Deprecated source for Abfallwirtschaftsbetrieb LK Mainz-Bingen. Please use KAW Mainz und Mainz-Bingen AöR instead."
+   "doc": "Deprecated source for Abfallwirtschaftsbetrieb LK Mainz-Bingen. Please use Müllmax (muellmax_de) with service Mzb instead."
   },
   {
    "id": "ics.abfallwirtschaftsbetrieb-unstrut-hainich.13efc9",
@@ -4446,13 +4464,13 @@
    "doc": "Generische ICS-Quelle, konfiguriert laut doc/ics/avl_ludwigsburg_de.md."
   },
   {
-   "id": "abfall_io.avr-kommunal-rhein-neckar-kreis.dc4c6c",
-   "source": "abfall_io",
+   "id": "abfall_io_graphql.avr-kommunal-rhein-neckar-kreis.3a5b96",
+   "source": "abfall_io_graphql",
    "title": "AVR Kommunal, Rhein-Neckar-Kreis",
    "country": "de",
    "url": "https://www.avr-kommunal.de/",
    "default_args": {
-    "key": "914fb9d000a9a05af4fd54cfba478860"
+    "key": "d844c959fa3b5e77aaefe2fd14686546"
    },
    "arg_specs": [
     {
@@ -4460,31 +4478,27 @@
      "required": true
     },
     {
-     "name": "f_id_kommune",
+     "name": "idHouseNumber",
      "required": true
     },
     {
-     "name": "f_id_strasse",
-     "required": true
-    },
-    {
-     "name": "f_id_bezirk",
-     "required": false
-    },
-    {
-     "name": "f_id_strasse_hnr",
-     "required": false
-    },
-    {
-     "name": "f_abfallarten",
+     "name": "wasteTypes",
      "required": false
     }
    ],
    "open_args": [
-    "f_id_kommune",
-    "f_id_strasse"
+    "idHouseNumber"
    ],
-   "doc": "Source for AbfallPlus.de waste collection. Service is hosted on abfall.io."
+   "examples": [
+    {
+     "name": "AVR Kommunal, Sinsheim, Dietmar-Hopp-Straße 8",
+     "args": {
+      "key": "d844c959fa3b5e77aaefe2fd14686546",
+      "idHouseNumber": 111056
+     }
+    }
+   ],
+   "doc": "Source for AbfallPlus.de waste collection using the v3 GraphQL API."
   },
   {
    "id": "abfallnavi_de.awa-entsorgungs-gmbh.41e4b0",
@@ -5402,7 +5416,7 @@
    "source": "awv_ot_de",
    "title": "AWV: Abfall Wirtschaftszweckverband Ostthüringen",
    "country": "de",
-   "url": "https://www.awv-ot.de/",
+   "url": "https://awv-ot.de/",
    "arg_specs": [
     {
      "name": "city",
@@ -6539,6 +6553,12 @@
      "name": "Marktstr_1",
      "args": {
       "schedule_id": "049011000105000297900010"
+     }
+    },
+    {
+     "name": "Rathausstr_15",
+     "args": {
+      "schedule_id": "049011000101004480500150"
      }
     }
    ],
@@ -8109,6 +8129,18 @@
      "name": "Plattenäcker",
      "args": {
       "street": "Plattenäcker"
+     }
+    },
+    {
+     "name": "Rother Weg",
+     "args": {
+      "street": "Rother Weg"
+     }
+    },
+    {
+     "name": "Rother Weg 2027",
+     "args": {
+      "street": "Rother Weg 2027"
      }
     }
    ],
@@ -14380,11 +14412,11 @@
    "doc": "Unofficial waste collection schedule for Landkreis Northeim via abfall.nerdbridge.de."
   },
   {
-   "id": "kaw_mainz_bingen_de.kaw-mainz-und-mainz-bingen-aoer.65fc2b",
+   "id": "kaw_mainz_bingen_de.kaw-mainz-und-mainz-bingen-aoer-deprecat.069a31",
    "source": "kaw_mainz_bingen_de",
-   "title": "KAW Mainz und Mainz-Bingen AöR",
+   "title": "KAW Mainz und Mainz-Bingen AöR (Deprecated)",
    "country": "de",
-   "url": "https://lk.kaw-mainz-bingen.de/de/Abfallentsorgung/Abfallkalender",
+   "url": "https://kaw-mainz-bingen.de/lk/abfuhrtermine",
    "arg_specs": [
     {
      "name": "bezirk",
@@ -14422,7 +14454,49 @@
      }
     }
    ],
-   "doc": "Source for KAW Mainz und Mainz-Bingen AöR."
+   "doc": "Deprecated source for KAW Mainz und Mainz-Bingen AöR. Please use Müllmax (muellmax_de) with service Mzb instead."
+  },
+  {
+   "id": "muellmax_de.kaw-mainz-und-mainz-bingen-aoer-landkrei.7cba6e",
+   "source": "muellmax_de",
+   "title": "KAW Mainz und Mainz-Bingen AöR (Landkreis Mainz-Bingen)",
+   "country": "de",
+   "url": "https://kaw-mainz-bingen.de/",
+   "default_args": {
+    "service": "Mzb"
+   },
+   "arg_specs": [
+    {
+     "name": "service",
+     "required": true,
+     "label": "Service"
+    },
+    {
+     "name": "mm_frm_ort_sel",
+     "required": false,
+     "label": "Ort"
+    },
+    {
+     "name": "mm_frm_str_sel",
+     "required": false,
+     "label": "Straße"
+    },
+    {
+     "name": "mm_frm_hnr_sel",
+     "required": false,
+     "label": "Hausnummer"
+    }
+   ],
+   "examples": [
+    {
+     "name": "KAW Mainz-Bingen, Bingen-Stadt",
+     "args": {
+      "service": "Mzb",
+      "mm_frm_ort_sel": "Bingen-Stadt"
+     }
+    }
+   ],
+   "doc": "Source for Müllmax waste collection."
   },
   {
    "id": "ics.kecl-kommunalentsorgung-chemnitzer-land.561cd3",
@@ -18579,7 +18653,7 @@
     {
      "name": "street",
      "required": true,
-     "label": "Straße"
+     "label": "Straße / Ortsteil"
     }
    ],
    "open_args": [
@@ -25930,47 +26004,6 @@
     }
    ],
    "doc": "Generische ICS-Quelle, konfiguriert laut doc/ics/rhein_lahn_kreis_abfallwirtschaft_de.md."
-  },
-  {
-   "id": "abfall_io.rhein-neckar-kreis.af9a39",
-   "source": "abfall_io",
-   "title": "Rhein-Neckar-Kreis",
-   "country": "de",
-   "url": "https://www.rhein-neckar-kreis.de/",
-   "default_args": {
-    "key": "914fb9d000a9a05af4fd54cfba478860"
-   },
-   "arg_specs": [
-    {
-     "name": "key",
-     "required": true
-    },
-    {
-     "name": "f_id_kommune",
-     "required": true
-    },
-    {
-     "name": "f_id_strasse",
-     "required": true
-    },
-    {
-     "name": "f_id_bezirk",
-     "required": false
-    },
-    {
-     "name": "f_id_strasse_hnr",
-     "required": false
-    },
-    {
-     "name": "f_abfallarten",
-     "required": false
-    }
-   ],
-   "open_args": [
-    "f_id_kommune",
-    "f_id_strasse"
-   ],
-   "doc": "Source for AbfallPlus.de waste collection. Service is hosted on abfall.io."
   },
   {
    "id": "app_abfallplus_de.rhein-neckar-kreis.1bee1b",
