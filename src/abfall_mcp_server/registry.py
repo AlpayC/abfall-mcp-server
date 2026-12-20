@@ -91,9 +91,9 @@ STOPWORDS = frozenset(
     "umweltbetrieb umweltbetriebe eigenbetrieb zweckverband verband "
     "gmbh mbh kg ag ohg gbr co kgaa aoer ar "
     # Verwaltungsebenen
-    "stadt stadtreinigung gemeinde markt kreis landkreis kreisstadt "
+    "stadt stadtreinigung gemeinde markt kreis kreises landkreis landkreises kreisstadt "
     "stadtverwaltung verbandsgemeinde samtgemeinde amt bezirk region "
-    "staedteregion "
+    "staedteregion land "
     # Fuellwoerter und Produktnamen
     "der die das und von im am an fuer "
     "app kalender abfallkalender muellkalender abfuhrkalender "
@@ -129,13 +129,21 @@ def _common_prefix_len(a: str, b: str) -> int:
     return n
 
 
+#: Endungen, um die ein Traegername einen Ortsnamen verlaengert: "Bremer",
+#: "Nuernberger", "Muensters". Was darueber hinausgeht, ist ein anderer Ort.
+_BEUGUNG = frozenset({"er", "ern", "ers", "s", "es", "n", "en"})
+
+
 def _token_score(qt: str, candidates: set[str]) -> float:
     """Wie gut ein einzelnes Suchtoken auf eine Tokenmenge passt.
 
     Deutsche Traegernamen flektieren den Ortsnamen gern ("Bremen" ->
-    "Bremer Stadtreinigung", "Nuernberg" -> "Nuernberger Land"), deshalb
-    zaehlt neben dem exakten Treffer auch ein hinreichend langer
-    gemeinsamer Wortstamm.
+    "Bremer Stadtreinigung", "Frankfurt" -> "FES Frankfurter ..."), deshalb
+    zaehlt neben dem exakten Treffer auch ein gemeinsamer Wortstamm - aber
+    nur, wenn sich die Woerter bloss in einer Beugungsendung unterscheiden.
+    Ohne diese Bedingung lieferte Gera den Kalender von Gross-Gerau, Chemnitz
+    (ueber "Lichtenau") den von Lichtenborn und Mainz stand neben "Offenbach
+    am Main" zur Wahl.
     """
     if qt in candidates:
         return 1.0
@@ -150,15 +158,88 @@ def _token_score(qt: str, candidates: set[str]) -> float:
         if shorter / longer < 0.7:
             continue
         if cand.startswith(qt) or qt.startswith(cand):
-            best = max(best, 0.9)
+            if _rest(qt, cand) in _BEUGUNG:
+                best = max(best, 0.9)
             continue
         common = _common_prefix_len(qt, cand)
-        if common >= 5 and common >= 0.7 * shorter:
+        # "Bremen"/"Bremer", "Goettingen"/"Goettinger": nur die letzten ein,
+        # zwei Buchstaben weichen ab.
+        if common >= 5 and len(qt) - common <= 2 and len(cand) - common <= 2:
             best = max(best, 0.75)
     return best
 
 
-def _match(q: set[str], text: str) -> float:
+def _rest(a: str, b: str) -> str:
+    """Was das laengere Wort ueber das kuerzere hinaus anhaengt."""
+    return a[len(b):] if len(a) > len(b) else b[len(a):]
+
+
+#: Ein Ortszusatz in Worten: "Frankfurt am Main", "Freiburg im Breisgau".
+_ZUSATZ_WORT = re.compile(r"\s+(?:am|an der|an|im|in der|ob der|bei)\s+(.+)$", re.IGNORECASE)
+
+#: Ein Ortszusatz in Klammern: "Halle (Saale)", "Frankfurt (Oder)".
+_ZUSATZ_KLAMMER = re.compile(r"\s*\(([^)]*)\)")
+
+#: Teiltreffer - auf einen Bindestrich-Namen, einen Zusatz oder ein "-er
+#: Land" - zaehlen so viel, dass der Traeger noch zur Auswahl steht, aber
+#: nicht mehr ungefragt abgefragt wird.
+_TEILTREFFER = 0.6
+
+#: Ein nach der Stadt benannter Landkreis: "Weimarer Land".
+_UMLAND = re.compile(r"\b[^\W\d_]+er\s+Land\b", re.IGNORECASE)
+
+#: Ein Bindestrich-Name aus mindestens zwei Woertern: "Bodman-Ludwigshafen".
+_BINDESTRICH = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)+")
+
+
+def _kern_und_zusatz(text: str) -> tuple[str, set[str]]:
+    """Trennt eine Anfrage in Kern und Zusatz-Tokens."""
+    zusatz: set[str] = set()
+    for rx in (_ZUSATZ_WORT, _ZUSATZ_KLAMMER):
+        for m in rx.finditer(text):
+            zusatz |= tokens(m.group(1))
+        text = rx.sub("", text)
+    return text, zusatz
+
+
+def _zusatz_im_namen(text: str) -> tuple[str, set[str]]:
+    """Zusatz eines Traeger- oder Beispielnamens.
+
+    Strenger als bei der Anfrage: Klammern in Traegernamen sind meist
+    Kuerzel oder Produkte ("(MyMuell App)", "(EBU)") oder nennen gerade den
+    Ort ("AWISTA Kommunal GmbH (Duesseldorf)"). Als Zusatz zaehlt daher nur
+    die Form in Worten. Der Text ohne Zusatz kommt mit zurueck - aber nur,
+    wenn ausserhalb des Zusatzes noch ein Name uebrig bleibt.
+    """
+    zusatz: set[str] = set()
+    for m in _ZUSATZ_WORT.finditer(text):
+        zusatz |= tokens(m.group(1))
+    rest = _ZUSATZ_WORT.sub(" ", text)
+    return (rest, zusatz) if tokens(rest) else (text, set())
+
+
+def _klammerort(text: str) -> set[str]:
+    """Ein einzelnes Wort in Klammern, das wie ein Ortszusatz aussieht.
+
+    Nur fuer den Widerspruchs-Check: "Frankfurt (Oder)" ist nicht Frankfurt
+    am Main. Kuerzel in Grossbuchstaben ("(EBU)") zaehlen nicht.
+    """
+    out: set[str] = set()
+    for m in _ZUSATZ_KLAMMER.finditer(text):
+        inhalt = m.group(1).strip()
+        if " " not in inhalt and not inhalt.isupper():
+            out |= tokens(inhalt)
+    return out
+
+
+def _match(
+    q: set[str],
+    text: str,
+    kern: set[str] | None = None,
+    exakt: frozenset[str] = frozenset(),
+    *,
+    bindestrich: bool = True,
+) -> float:
     """Passung einer Suchtokenmenge auf einen Namen.
 
     Blend aus bestem Einzeltreffer und Mittelwert: Traegernamen lassen
@@ -166,12 +247,58 @@ def _match(q: set[str], text: str) -> float:
     "FES Frankfurter Entsorgungs- und Service GmbH"), ein reiner Mittelwert
     wuerde solche Treffer unter den Tisch fallen lassen. Der Mittelwert-
     Anteil haelt gleichzeitig mehrwortige Anfragen praezise.
+
+    ``kern`` sind die Tokens ohne Ortszusatz. Nur sie duerfen den besten
+    Einzeltreffer stellen: ueber "am Rhein" allein fand Ludwigshafen den
+    Rhein-Neckar-Kreis und Monheim am Rhein.
+
+    ``exakt`` sind Tokens, die nur woertlich zaehlen, ohne Wortstamm: das
+    Adjektiv in "Nuernberger Land" meint den Landkreis, nicht die Stadt.
+
+    ``bindestrich`` schaltet die Regel fuer Bindestrich-Namen ab. Beispielorte
+    brauchen das: dort steht vorn meist die Stadt selbst ("Delitzsch-
+    Beerendorf" ist ein Ortsteil von Delitzsch), und ``_coverage`` daempft
+    Teiltreffer ohnehin.
     """
     cand = tokens(text) or _tokens_with_stopwords(text)
     if not cand:
         return 0.0
-    per_token = [_token_score(qt, cand) for qt in q]
-    return 0.7 * max(per_token) + 0.3 * (sum(per_token) / len(per_token))
+
+    # Widersprechende Zusaetze heissen verschiedene Orte: Frankfurt (Oder)
+    # ist nicht Frankfurt am Main.
+    zusatz_q = q - kern if kern else set()
+    frei_text, zusatz_c = _zusatz_im_namen(text)
+    zusatz_c |= _klammerort(text)
+    if zusatz_q and zusatz_c and not zusatz_q & zusatz_c:
+        return 0.0
+
+    # Ab hier wird aus ``frei_text`` alles entfernt, was nur als Teiltreffer
+    # zaehlen darf. Der Zusatz im Namen ist schon heraus: ueber "Rhein-Kreis
+    # Neuss" stand sonst "Ludwigshafen am Rhein" fuer Neuss zur Wahl.
+
+    # "Weimarer Land", "Chemnitzer Land": der Landkreis um die kreisfreie
+    # Stadt herum, nicht die Stadt selbst. Orte darin finden ihn ueber den
+    # Kreisnamen, der das Adjektiv woertlich mitbringt.
+    for m in _UMLAND.finditer(frei_text):
+        if not tokens(m.group(0)) & q:
+            frei_text = frei_text.replace(m.group(0), " ")
+    # Ein Bindestrich-Name, von dem die Anfrage nur einen Teil trifft, ist
+    # ein anderer Ort oder ein Landkreis: "Bodman-Ludwigshafen" liegt am
+    # Bodensee, "Neu-Ulm" in Bayern.
+    for m in _BINDESTRICH.finditer(text) if bindestrich else ():
+        teile = tokens(m.group(0))
+        if len(teile) >= 2 and not all(_token_score(t, q) > 0 for t in teile):
+            frei_text = frei_text.replace(m.group(0), " ")
+    frei = tokens(frei_text) if tokens(text) else cand
+
+    def wert(qt: str, menge: set[str]) -> float:
+        if qt in exakt:
+            return 1.0 if qt in menge else 0.0
+        return _token_score(qt, menge)
+
+    per_token = {qt: max(wert(qt, frei), _TEILTREFFER * wert(qt, cand)) for qt in q}
+    tragend = [per_token[qt] for qt in (kern & q if kern else q)] or list(per_token.values())
+    return 0.7 * max(tragend) + 0.3 * (sum(per_token.values()) / len(per_token))
 
 
 #: Wie stark ein Beispieltreffer mindestens noch zaehlt, wenn die Anfrage nur
@@ -211,7 +338,29 @@ def _is_address(part: str) -> bool:
     return bool(_LOOKS_LIKE_ADDRESS.search(normalize(part)))
 
 
-def _match_example(q: set[str], name: str) -> float:
+#: Woerter, an denen man einen Strassennamen erkennt.
+_STRASSENWORTE = frozenset(
+    "strasse str weg platz allee ring gasse damm ufer chaussee".split()
+)
+
+
+def _ist_strasse(part: str) -> bool:
+    """Ist dieser Beispielteil eine nach einem Ort benannte Strasse?
+
+    Regression: "Braunschweiger Strasse" in den Beispielen des AWB Vechta
+    und des Landkreises Helmstedt liess beide fuer Braunschweig antreten.
+    Erkannt wird nur genau diese Form - Adjektiv plus Strassenwort -, denn
+    "Guestrow Werlestrasse" nennt vorn den Ort und muss ihn behalten.
+    Bewusst getrennt von ``_is_address``: die wirkt auch beim Bau der
+    Registry, diese Pruefung nur bei der Suche.
+    """
+    worte = normalize(part).split()
+    return len(worte) == 2 and worte[0].endswith("er") and worte[1] in _STRASSENWORTE
+
+
+def _match_example(
+    q: set[str], name: str, kern: set[str] | None = None, exakt: frozenset[str] = frozenset()
+) -> float:
     """Bewertet einen Beispielort.
 
     Beispiele nennen oft mehrere Verwaltungsebenen auf einmal ("Landkreis
@@ -222,8 +371,8 @@ def _match_example(q: set[str], name: str) -> float:
     """
     best = 0.0
     for part in (p.strip() for p in name.split(",")):
-        if part and not _is_address(part):
-            best = max(best, _match(q, part) * _coverage(q, part))
+        if part and not _is_address(part) and not _ist_strasse(part):
+            best = max(best, _match(q, part, kern, exakt, bindestrich=False) * _coverage(q, part))
     return best
 
 
@@ -242,9 +391,12 @@ def score(query: str, provider: Provider) -> float:
     if normalize(query) == title_norm:
         return 1.0
 
-    best = _match(q, provider.title) * 0.9
+    kern = tokens(_kern_und_zusatz(query)[0]) or None
+    exakt = frozenset(t for m in _UMLAND.finditer(query) for t in tokens(m.group(0)))
+
+    best = _match(q, provider.title, kern, exakt) * 0.9
     for ex in provider.examples:
-        best = max(best, _match_example(q, ex["name"]))
+        best = max(best, _match_example(q, ex["name"], kern, exakt))
         if best >= 1.0:
             return 1.0
 
