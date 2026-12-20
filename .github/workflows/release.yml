@@ -136,6 +136,7 @@ jobs:
   # ist nur im Tailnet erreichbar. Der Runner tritt dafuer als kurzlebiger
   # Knoten bei und ist danach wieder weg.
   #
+  # Tailscale-Client, Tag und COOLIFY_HOST sind dieselben wie bei SilentMoon.
   # Fehlt ein Secret, schlaegt der Job fehl statt still zu ueberspringen - ein
   # ausgebliebenes Deployment soll auffallen, genau das war das Problem.
   deploy:
@@ -145,16 +146,18 @@ jobs:
     permissions: {}
     env:
       HEALTH_URL: https://abfall-mcp.alpaycelik.dev/health
+      # Kein Geheimnis: ohne Tailnet und API-Token ist die UUID nutzlos.
+      COOLIFY_RESOURCE: ng400gog84wo08g4wko0s8k4
     steps:
       - name: Check secrets
         env:
           TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
-          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_HOST: ${{ secrets.COOLIFY_HOST }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
           missing=""
-          for name in TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET COOLIFY_WEBHOOK COOLIFY_TOKEN; do
+          for name in TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET COOLIFY_HOST COOLIFY_TOKEN; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -170,10 +173,12 @@ jobs:
 
       - name: Trigger the Coolify deployment
         env:
-          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_HOST: ${{ secrets.COOLIFY_HOST }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
-          curl --fail-with-body --silent --show-error --retry 3 --max-time 60             -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
+          curl --fail-with-body --silent --show-error --retry 3 --max-time 60 \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            "http://${COOLIFY_HOST}/api/v1/deploy?uuid=${COOLIFY_RESOURCE}&force=false"
 
       # Erst die neue Versionsnummer auf /health belegt, dass das Deployment
       # wirklich durch ist - der Webhook bestaetigt nur den Auftrag.
