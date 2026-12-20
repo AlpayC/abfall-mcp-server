@@ -1521,6 +1521,12 @@
      "args": {
       "id": 15192001
      }
+    },
+    {
+     "name": "Id with tour group, as in the calendar link",
+     "args": {
+      "id": "88-14592001"
+     }
     }
    ],
    "doc": "Source for Nürnberger Land"
@@ -5091,6 +5097,12 @@
      "args": {
       "street": "Hauptstraße"
      }
+    },
+    {
+     "name": "Höhe",
+     "args": {
+      "street": "Höhe"
+     }
     }
    ],
    "doc": "Source for AWG Wuppertal."
@@ -5412,57 +5424,60 @@
    "doc": "Source for AWM München."
   },
   {
-   "id": "awv_ot_de.awv-abfall-wirtschaftszweckverband-ostth.55f2ba",
+   "id": "awv_ot_de.awv-abfallwirtschaftszweckverband-ostthu.eba38c",
    "source": "awv_ot_de",
-   "title": "AWV: Abfall Wirtschaftszweckverband Ostthüringen",
+   "title": "AWV: Abfallwirtschaftszweckverband Ostthüringen",
    "country": "de",
    "url": "https://awv-ot.de/",
    "arg_specs": [
     {
      "name": "city",
-     "required": true
+     "required": true,
+     "label": "Ort"
     },
     {
      "name": "street",
-     "required": true
+     "required": true,
+     "label": "Straße"
     },
     {
      "name": "hnr",
-     "required": true
+     "required": true,
+     "label": "Hausnummer"
+    },
+    {
+     "name": "api_key",
+     "required": true,
+     "label": "API-Key"
     }
    ],
    "open_args": [
     "city",
     "street",
-    "hnr"
+    "hnr",
+    "api_key"
    ],
    "examples": [
     {
-     "name": "Bethenhausen Caasen 15A",
-     "args": {
-      "city": "Bethenhausen OT Caasen",
-      "street": "Caasen",
-      "hnr": "15A"
-     }
-    },
-    {
-     "name": "Kraftsdorf OT Oberndorf, Klosterlausnitzer Straße 5/1",
-     "args": {
-      "city": "Kraftsdorf OT Oberndorf",
-      "street": "Klosterlausnitzer Straße",
-      "hnr": "5/1"
-     }
-    },
-    {
-     "name": "Gera, Aga Birkenstraße 9",
+     "name": "Gera, Ebelingstraße 10",
      "args": {
       "city": "Gera",
-      "street": "Aga Birkenstraße",
-      "hnr": "9"
+      "street": "Ebelingstraße",
+      "hnr": "10",
+      "api_key": "!secret awv_ot_de_api_key"
+     }
+    },
+    {
+     "name": "Gera, Ebelingstraße 10/1",
+     "args": {
+      "city": "Gera",
+      "street": "Ebelingstraße",
+      "hnr": "10/1",
+      "api_key": "!secret awv_ot_de_api_key"
      }
     }
    ],
-   "doc": "Source for AWV: Abfall Wirtschaftszweckverband Ostthüringen."
+   "doc": "Source for AWV Ostthüringen via the official AWV API."
   },
   {
    "id": "ics.azv-stadt-und-landkreis-hof.f94f7c",
