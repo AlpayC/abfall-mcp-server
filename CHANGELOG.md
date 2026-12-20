@@ -6,6 +6,32 @@ All notable changes to this project. Format based on
 
 ## [Unreleased]
 
+## [0.2.2] – 2026-12-20
+
+### Fixed
+
+- An address could return the collection calendar of a different
+  municipality with a similar name, reported as a normal result. When the
+  right authority failed, the server fell back to the next candidate above
+  `MIN_AUTO_FETCH`, which often matched only by name: Gera got Groß-Gerau,
+  Ludwigshafen am Rhein got Bodman-Ludwigshafen, Chemnitz got Lichtenborn.
+  The threshold is unchanged; the scoring now
+  - accepts a shared word stem only for inflection endings (Bremen/Bremer),
+  - treats a match on one part of a hyphenated name (Neu-Ulm,
+    Darmstadt-Dieburg) or on a "-er Land" district as partial: offered for
+    choice, never fetched unasked,
+  - no longer lets a qualifier such as "am Rhein" carry a match, and treats
+    conflicting qualifiers (Oder vs. Main) as different towns,
+  - ignores streets named after a town in example locations,
+  - ignores the stray municipality Nominatim reports for some kreisfreie
+    cities (Chemnitz → "Lichtenau").
+
+### Changed
+
+- Data source updated to the current upstream
+  `hacs_waste_collection_schedule`. Ostthüringen's authority was renamed
+  upstream and gets a new ID.
+
 ## [0.2.1] – 2026-12-20
 
 ### Fixed
@@ -87,7 +113,8 @@ First release.
 - An authority is only queried unasked when it matches the address confidently
   enough (`MIN_AUTO_FETCH`).
 
-[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AlpayC/abfall-mcp-server/releases/tag/v0.1.0
