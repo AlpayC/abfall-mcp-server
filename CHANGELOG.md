@@ -6,6 +6,20 @@ All notable changes to this project. Format based on
 
 ## [Unreleased]
 
+## [0.2.1] – 2026-12-20
+
+### Fixed
+
+- The authority search on the website stayed empty on the deployed site. It
+  loads `/traeger.json`, which `next dev` serves from `web/public/` but the
+  Python server had no route for, so production answered 404.
+
+### Changed
+
+- Data source updated to the current upstream
+  `hacs_waste_collection_schedule`; `data/providers.json` rebuilt from it.
+- Dependency updates, including `pypdf` 7 and `pycryptodome` 4.
+
 ## [0.2.0] – 2026-08-27
 
 ### Changed
@@ -73,6 +87,7 @@ First release.
 - An authority is only queried unasked when it matches the address confidently
   enough (`MIN_AUTO_FETCH`).
 
-[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AlpayC/abfall-mcp-server/releases/tag/v0.1.0
