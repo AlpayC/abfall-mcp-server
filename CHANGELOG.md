@@ -6,6 +6,13 @@ All notable changes to this project. Format based on
 
 ## [Unreleased]
 
+## [0.2.5] – 2026-12-20
+
+### Changed
+
+- The deployment step authenticates via GitHub's OIDC token instead of a
+  long-lived secret stored in the repository.
+
 ## [0.2.4] – 2026-12-20
 
 ### Fixed
@@ -129,7 +136,8 @@ First release.
 - An authority is only queried unasked when it matches the address confidently
   enough (`MIN_AUTO_FETCH`).
 
-[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.1...v0.2.2
