@@ -6,6 +6,15 @@ All notable changes to this project. Format based on
 
 ## [Unreleased]
 
+## [0.2.3] – 2026-12-20
+
+### Added
+
+- Releases now deploy themselves: after the container image is published,
+  the release workflow triggers the deployment of the live instance and
+  waits until `/health` reports the new version. Missing configuration
+  fails the job instead of skipping it, so an undeployed release shows up.
+
 ## [0.2.2] – 2026-12-20
 
 ### Fixed
@@ -113,7 +122,8 @@ First release.
 - An authority is only queried unasked when it matches the address confidently
   enough (`MIN_AUTO_FETCH`).
 
-[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.1.0...v0.2.0
