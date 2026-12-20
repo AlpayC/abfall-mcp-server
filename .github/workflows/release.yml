@@ -130,6 +130,70 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # Die Live-Instanz neu ausrollen. Ohne diesen Job lag das neue Image bereit,
+  # die Seite lief aber weiter auf dem alten Stand.
+  #
+  # Fehlt ein Secret, schlaegt der Job fehl statt still zu ueberspringen - ein
+  # ausgebliebenes Deployment soll auffallen.
+  deploy:
+    name: Deploy
+    needs: container
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      HEALTH_URL: https://abfall-mcp.alpaycelik.dev/health
+    steps:
+      - name: Check secrets
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          COOLIFY_HOST: ${{ secrets.COOLIFY_HOST }}
+          COOLIFY_RESOURCE_UUID: ${{ secrets.COOLIFY_RESOURCE_UUID }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          missing=""
+          for name in TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET COOLIFY_HOST COOLIFY_RESOURCE_UUID COOLIFY_TOKEN; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets fehlen:$missing - das Image ist gebaut, aber nicht ausgerollt."
+            exit 1
+          fi
+
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Trigger the Coolify deployment
+        env:
+          COOLIFY_HOST: ${{ secrets.COOLIFY_HOST }}
+          COOLIFY_RESOURCE_UUID: ${{ secrets.COOLIFY_RESOURCE_UUID }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --max-time 60 \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            "http://${COOLIFY_HOST}/api/v1/deploy?uuid=${COOLIFY_RESOURCE_UUID}&force=false"
+
+      # Erst die neue Versionsnummer auf /health belegt, dass das Deployment
+      # wirklich durch ist - der Webhook bestaetigt nur den Auftrag.
+      - name: Wait for the new version
+        run: |
+          want="${{ inputs.tag || github.ref_name }}"
+          want="${want#v}"
+          for i in $(seq 1 60); do
+            got=$(curl -fsS --max-time 10 "$HEALTH_URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])" || true)
+            if [ "$got" = "$want" ]; then
+              echo "Live: $got"
+              exit 0
+            fi
+            echo "Live meldet '${got:-nichts}', warte auf $want ..."
+            sleep 10
+          done
+          echo "::error::Nach 10 Minuten meldet $HEALTH_URL noch '$got' statt $want."
+          exit 1
+
   # Eintrag in der offiziellen MCP-Registry. Die Anmeldung laeuft ueber GitHub
   # OIDC, es liegt also kein langlebiges Token im Repository. Der Name in
   # server.json muss zum Repository passen, sonst weist die Registry ab.
