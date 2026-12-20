@@ -135,24 +135,28 @@ jobs:
   #
   # Fehlt ein Secret, schlaegt der Job fehl statt still zu ueberspringen - ein
   # ausgebliebenes Deployment soll auffallen.
+  #
+  # Bei Tailscale meldet sich der Job ueber GitHubs OIDC-Token an, es liegt
+  # also kein langlebiges Tailscale-Secret im Repository.
   deploy:
     name: Deploy
     needs: container
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      id-token: write
     env:
       HEALTH_URL: https://abfall-mcp.alpaycelik.dev/health
     steps:
       - name: Check secrets
         env:
-          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          TS_OIDC_CLIENT_ID: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          TS_OIDC_AUDIENCE: ${{ secrets.TS_OIDC_AUDIENCE }}
           COOLIFY_HOST: ${{ secrets.COOLIFY_HOST }}
           COOLIFY_RESOURCE_UUID: ${{ secrets.COOLIFY_RESOURCE_UUID }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
           missing=""
-          for name in TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET COOLIFY_HOST COOLIFY_RESOURCE_UUID COOLIFY_TOKEN; do
+          for name in TS_OIDC_CLIENT_ID TS_OIDC_AUDIENCE COOLIFY_HOST COOLIFY_RESOURCE_UUID COOLIFY_TOKEN; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -160,10 +164,12 @@ jobs:
             exit 1
           fi
 
+      # "oauth-client-id" ist Tailscales Name fuer das Feld; zusammen mit
+      # "audience" statt eines Secrets meldet sich die Action per OIDC an.
       - uses: tailscale/github-action@v4
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
 
       - name: Trigger the Coolify deployment
