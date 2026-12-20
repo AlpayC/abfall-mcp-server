@@ -7,7 +7,7 @@
     "url": "https://github.com/AlpayC/abfall-mcp-server",
     "source": "github"
   },
-  "version": "0.2.3",
+  "version": "0.2.4",
   "remotes": [
     {
       "type": "streamable-http",

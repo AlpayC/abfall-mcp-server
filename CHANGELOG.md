@@ -6,6 +6,13 @@ All notable changes to this project. Format based on
 
 ## [Unreleased]
 
+## [0.2.4] – 2026-12-20
+
+### Fixed
+
+- The automatic deployment from 0.2.3 failed: the deploy API only accepts
+  `POST` now and answered the `GET` request with 405.
+
 ## [0.2.3] – 2026-12-20
 
 ### Added
@@ -122,7 +129,8 @@ First release.
 - An authority is only queried unasked when it matches the address confidently
   enough (`MIN_AUTO_FETCH`).
 
-[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AlpayC/abfall-mcp-server/compare/v0.2.0...v0.2.1
