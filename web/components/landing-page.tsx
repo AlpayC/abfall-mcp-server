@@ -79,7 +79,7 @@ const tools: {
   {
     name: "abfuhrtermine",
     kind: "portal",
-    line: 214,
+    line: 221,
     de: "Ermittelt den zuständigen Träger zu einer Adresse und liefert dessen Abfuhrtermine.",
     en: "Resolves the responsible authority for an address and returns its collection dates.",
     args: [
@@ -95,7 +95,7 @@ const tools: {
   {
     name: "finde_traeger",
     kind: "registry",
-    line: 374,
+    line: 381,
     de: "Sucht Entsorgungsträger nach Orts- oder Betriebsnamen, ohne Geocoding.",
     en: "Searches waste authorities by place or operator name, without geocoding.",
     args: [
@@ -107,7 +107,7 @@ const tools: {
   {
     name: "traeger_details",
     kind: "registry",
-    line: 402,
+    line: 409,
     de: "Zeigt Portal, erwartete Argumente, Vorbelegung und Beispielorte eines Trägers.",
     en: "Shows one authority's portal, expected arguments, presets and example places.",
     args: [
@@ -118,7 +118,7 @@ const tools: {
   {
     name: "abfuhrtermine_fuer_traeger",
     kind: "portal",
-    line: 437,
+    line: 444,
     de: "Fragt einen bekannten Träger gezielt ab — der Weg, um eine Rückfrage zu beantworten.",
     en: "Queries a known authority directly — the way to answer a follow-up question.",
     args: [
@@ -134,7 +134,7 @@ const tools: {
   {
     name: "abdeckung",
     kind: "registry",
-    line: 512,
+    line: 519,
     de: "Zählt erfasste Träger und Datenquellen.",
     en: "Counts registered authorities and data sources.",
     args: [],
@@ -147,7 +147,7 @@ const resources = [
     title: "Entsorgungsträger",
     uri: "abfall://traeger",
     mime: "application/json",
-    line: 539,
+    line: 546,
     de: "Alle erfassten Träger mit ID, Name und Portal — dieselbe Liste, die das Verzeichnis unten durchsucht.",
     en: "Every registered authority with ID, name and portal — the same list the directory below searches.",
   },

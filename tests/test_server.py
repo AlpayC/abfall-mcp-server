@@ -21,6 +21,7 @@ def test_landingpages_and_assets(monkeypatch, tmp_path) -> None:
     (tmp_path / "index.html").write_text("<h1>Abfall MCP</h1>", encoding="utf-8")
     (tmp_path / "en" / "index.html").write_text("<h1>Waste MCP</h1>", encoding="utf-8")
     (tmp_path / "_next" / "static" / "app.css").write_text("body{}", encoding="utf-8")
+    (tmp_path / "traeger.json").write_text('{"providers": []}', encoding="utf-8")
     monkeypatch.setenv("ABFALL_MCP_WEB_DIR", str(tmp_path))
     app = server.mcp.streamable_http_app(stateless_http=True, host="0.0.0.0")
 
@@ -29,6 +30,10 @@ def test_landingpages_and_assets(monkeypatch, tmp_path) -> None:
         englisch = client.get("/en/")
         asset = client.get("/_next/static/app.css")
         fehlt = client.get("/_next/static/fehlt.css")
+        # Die Suchleiste laedt diese Datei. Ohne eigene Route kam auf der
+        # Live-Domain ein 404, die Suche blieb leer - lokal unter `next dev`
+        # fiel das nicht auf.
+        traeger = client.get("/traeger.json")
 
     assert deutsch.status_code == 200
     assert "Abfall MCP" in deutsch.text
@@ -37,6 +42,8 @@ def test_landingpages_and_assets(monkeypatch, tmp_path) -> None:
     assert asset.status_code == 200
     assert asset.text == "body{}"
     assert fehlt.status_code == 404
+    assert traeger.status_code == 200
+    assert traeger.json() == {"providers": []}
 
 
 def test_http_start_uses_stateless_transport(monkeypatch) -> None:
