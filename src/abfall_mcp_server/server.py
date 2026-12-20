@@ -97,6 +97,13 @@ async def favicon(_: Request) -> Response:
     return _web_antwort("favicon.ico")
 
 
+@mcp.custom_route("/traeger.json", methods=["GET"], include_in_schema=False)
+async def traeger_json(_: Request) -> Response:
+    """Datengrundlage der Suchleiste. Fehlte sie, blieb die Suche nur unter
+    `next dev` gefuellt, im ausgelieferten Container aber leer."""
+    return _web_antwort("traeger.json")
+
+
 @mcp.custom_route("/_next/{asset_path:path}", methods=["GET"], include_in_schema=False)
 async def web_asset(request: Request) -> Response:
     """Nur von Next.js erzeugte Assets ausliefern; MCP-Routen bleiben separat."""
