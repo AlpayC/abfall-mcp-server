@@ -172,7 +172,10 @@ jobs:
           COOLIFY_RESOURCE_UUID: ${{ secrets.COOLIFY_RESOURCE_UUID }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
+          # Coolify nimmt den Deploy-Aufruf nur noch per POST an, ein GET
+          # bekommt 405.
           curl --fail-with-body --silent --show-error --retry 3 --max-time 60 \
+            -X POST \
             -H "Authorization: Bearer $COOLIFY_TOKEN" \
             "http://${COOLIFY_HOST}/api/v1/deploy?uuid=${COOLIFY_RESOURCE_UUID}&force=false"
 
