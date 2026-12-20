@@ -160,3 +160,97 @@ def test_adressartige_beispiele_zaehlen_nicht_als_ort():
     assert not registry._is_address("Emsdetten")
     assert not registry._is_address("Kreis Steinfurt")
     assert top_title("Berlin") != "Stadtreinigung Gießen"
+
+
+# --------------------------------------------------------------------------
+# Fremde Gemeinden, die ungefragt abgefragt wurden
+#
+# Gefunden mit einem Praxistest ueber 70 Rathaus-Adressen (Dezember 2026):
+# Fiel der richtige Traeger aus, griff der Server zum naechsten Kandidaten
+# ueber MIN_AUTO_FETCH - und der hiess oft nur aehnlich.
+# --------------------------------------------------------------------------
+
+
+def _wert(query: str, title: str) -> float:
+    """Bester Trefferwert der Traeger mit diesem Titel."""
+    werte = [registry.score(query, p) for p in registry.load() if p.title == title]
+    assert werte, f"Traeger {title!r} fehlt in der Registry"
+    return max(werte)
+
+
+def _ungefragt(query: str, title: str) -> bool:
+    from abfall_mcp_server.server import MIN_AUTO_FETCH
+
+    return _wert(query, title) >= MIN_AUTO_FETCH
+
+
+@pytest.mark.parametrize(
+    ("query", "fremd", "was_schiefging"),
+    [
+        ("Gera", "Kreisstadt Groß-Gerau",
+         "Gera lieferte den Kalender von Gross-Gerau: 'Gerau' galt als Wortstamm von 'Gera'."),
+        ("Lichtenau", "Lichtenborn",
+         "Chemnitz lieferte (ueber 'Lichtenau') den Kalender von Lichtenborn in der Eifel."),
+        ("Mainz", "Flörsheim Am Main",
+         "'Main' galt als Wortstamm von 'Mainz'."),
+        ("Ludwigshafen am Rhein", "Bodman-Ludwigshafen",
+         "Ludwigshafen am Rhein lieferte den Kalender von Bodman-Ludwigshafen am Bodensee."),
+        ("Ulm", "Neu-Ulm",
+         "Neu-Ulm liegt in Bayern und stand als Ausweich-Traeger fuer Ulm bereit."),
+        ("Ludwigshafen am Rhein", "AVR Kommunal, Rhein-Neckar-Kreis",
+         "Der Zusatz 'am Rhein' allein trug den Treffer."),
+        ("Rhein-Kreis Neuss", "Monheim am Rhein",
+         "Ueber den Rhein im Kreisnamen stand Monheim fuer Neuss zur Wahl."),
+        ("Frankfurt am Main", "Frankfurt (Oder)",
+         "Gleicher Name, widersprechender Zusatz - zwei verschiedene Staedte."),
+        ("Weimar", "Weimarer Land",
+         "Der Landkreis Weimarer Land umgibt die kreisfreie Stadt Weimar, umfasst sie aber nicht."),
+        ("Landkreis Nürnberger Land", "Abfallwirtschaft Stadt Nürnberg",
+         "Umgekehrt: Orte im Nuernberger Land bekamen die Stadt Nuernberg als Ausweich."),
+        ("Braunschweig", "AWB Abfallwirtschaft Vechta",
+         "Die 'Braunschweiger Strasse' in einem Beispielort zog Vechta heran."),
+        ("Bad Kissingen", "Bad-König",
+         "Allein ueber das Wort 'Bad' war Bad Koenig fuer jeden Kurort ein sicherer Kandidat."),
+        ("Landkreis Weimarer Land", "Abfallwirtschaft Altenburger Land",
+         "Allein ueber das Wort 'Land' passte ein anderer Landkreis."),
+    ],
+)
+def test_aehnlicher_name_wird_nicht_ungefragt_abgefragt(query, fremd, was_schiefging):
+    assert not _ungefragt(query, fremd), was_schiefging
+
+
+@pytest.mark.parametrize(
+    ("query", "traeger"),
+    [
+        # Beugung bleibt ein Treffer.
+        ("Bremen", "Bremer Stadtreinigung"),
+        ("Berlin", "Berliner Stadtreinigungsbetriebe"),
+        # Der Ort in Klammern ist kein Zusatz, sondern der Name.
+        ("Düsseldorf", "AWISTA Kommunal GmbH (Düsseldorf)"),
+        ("Gottmadingen", "MZV Hegau"),
+        # Ein Ortsteil im Beispiel ("Delitzsch-Beerendorf") traegt weiter.
+        ("Delitzsch", "ASG Nordsachsen"),
+        # Der Landkreis findet seinen Traeger ueber den vollen Kreisnamen.
+        ("Landkreis Weimarer Land", "Weimarer Land"),
+        ("Lahn-Dill-Kreis", "Abfallwirtschaft Lahn-Dill-Kreises"),
+        ("Kreis Minden-Lübbecke", "Mühlenkreis Minden-Lübbecke"),
+        ("Frankfurt (Oder)", "Frankfurt (Oder)"),
+    ],
+)
+def test_richtige_traeger_bleiben_sicher(query, traeger):
+    assert _ungefragt(query, traeger)
+
+
+def test_kreisfreie_stadt_ohne_fremde_gemeinde():
+    """Regression: Nominatim meldete fuer Chemnitz die Gemeinde "Lichtenau",
+    deren Traeger dann mit vollem Treffer neben Chemnitz stand."""
+    from abfall_mcp_server import geo
+
+    place = geo.Place(query="x", display_name="x", city="Chemnitz", municipality="Lichtenau")
+    assert [t for t, _ in place.search_terms()] == ["Chemnitz"]
+
+    dorf = geo.Place(
+        query="x", display_name="x", city="Beerendorf", municipality="Delitzsch",
+        county="Nordsachsen",
+    )
+    assert "Delitzsch" in [t for t, _ in dorf.search_terms()]

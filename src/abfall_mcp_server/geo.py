@@ -209,7 +209,12 @@ class Place:
             terms.append((value, weight))
 
         add(self.city, 1.0)
-        add(self.municipality, 1.0)
+        # Ohne Landkreis ist die Stadt kreisfrei und gehoert zu keiner anderen
+        # Gemeinde. Nominatim meldet trotzdem mitunter eine: Chemnitz kam mit
+        # "Lichtenau", Kiel mit "Altenholz" - und Lichtenau hat einen eigenen
+        # Traeger, der mit vollem Treffer neben Chemnitz stand.
+        if self.county or not self.city:
+            add(self.municipality, 1.0)
         add(self.county, 0.95)
         return terms
 
